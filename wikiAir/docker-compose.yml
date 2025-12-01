@@ -1,0 +1,26 @@
+version: "3.8"
+
+services:
+  mkdocs:
+    image: wikidcses:1.0
+    container_name: wikidcses
+    volumes:
+      - /home/iamcloudsecman/code/test-wiki-oficial/wikiAir:/docs
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.mkdocs.rule=PathPrefix(`/`)"
+      - "traefik.http.routers.mkdocs.entrypoints=web8181"
+      - "traefik.http.services.mkdocs.loadbalancer.server.port=8000"
+      - "traefik.http.routers.mkdocs.middlewares=mkdocs-auth"
+      - "traefik.http.middlewares.mkdocs-auth.basicauth.users=admin:$$apr1$$revPaNmg$$JTXIh.V0yABqJtMmMODcm1"
+
+  traefik:
+    image: traefik:v3.0
+    container_name: traefik
+    command:
+      - "--providers.docker=true"
+      - "--entrypoints.web8181.address=:8181"
+    ports:
+      - "8181:8181"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
