@@ -1,0 +1,64 @@
+apiVersion: velero.io/v1
+kind: Backup
+metadata:
+  name: apps-backup
+  namespace: openshift-adp
+spec:
+  includedNamespaces:
+    - '*'                          # incluye todo...
+  excludedNamespaces:              # ...pero excluimos los namespaces de sistema
+    - kube-system
+    - kube-public
+    - kube-node-lease
+    - openshift-*
+    - default                      # opcional, si no tienes nada relevante ahí
+  snapshotVolumes: true            # usa snapshots (CSI si está configurado)
+  ttl: 720h0m0s                    # cuánto tiempo se conserva el backup (30 días)
+  defaultVolumesToFsBackup: false  # no usar restic por defecto (solo CSI)
+  hooks: {}
+
+
+apiVersion: velero.io/v1
+kind: Backup
+metadata:
+  name: infra-backup
+  namespace: openshift-adp
+spec:
+  includedNamespaces:
+    - openshift-config
+    - openshift-config-managed
+    - openshift-ingress
+    - openshift-ingress-operator
+    - openshift-monitoring
+    - openshift-logging
+    - openshift-authentication
+  snapshotVolumes: true
+  ttl: 720h0m0s
+  defaultVolumesToFsBackup: false
+  hooks: {}
+
+
+apiVersion: velero.io/v1
+kind: Backup
+metadata:
+  name: full-cluster-backup
+  namespace: openshift-adp
+spec:
+  includedNamespaces:
+    - '*'                 # todo el cluster
+  # Puedes comentar esto si quieres incluir todo absolutamente
+  # excludedNamespaces:
+  #   - kube-node-lease
+  snapshotVolumes: true   # hará snapshots de los PVC (CSI) si el DPA está bien configurado
+  ttl: 720h0m0s
+  defaultVolumesToFsBackup: false
+  hooks: {}
+
+
+oc -n openshift-adp get backup
+oc -n openshift-adp describe backup apps-backup
+oc get volumesnapshot -A -l velero.io/backup-name=apps-backup
+oc -n openshift-adp exec deploy/velero -- \
+  velero backup logs apps-backup
+
+
