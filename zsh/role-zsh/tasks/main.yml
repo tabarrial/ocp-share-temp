@@ -1,0 +1,52 @@
+---
+- name: Install required packages
+  become: yes
+  package:
+    name: "{{ item }}"
+    state: present
+  with_items: "{{ zsh_dependencies }}"
+  tags: packages
+
+- name: Get zsh path
+  command: which zsh
+  register: zsh_path
+  changed_when: no
+
+- name: Switch to zsh
+  become: yes
+  user:
+    name: "{{ ansible_user }}"
+    shell: "{{ zsh_path.stdout }}"
+
+- name: Clone oh-my-zsh repository
+  git:
+    repo: "{{ zsh_ohmy_repo }}"
+    dest: "/home/{{ ansible_user }}/.oh-my-zsh"
+    accept_hostkey: yes
+    update: yes
+  become_user: "{{ ansible_user }}"
+
+- name: Clone oh-my-zsh custom plugins
+  git:
+    repo: "{{ item.repo }}"
+    dest: "/home/{{ ansible_user }}/.oh-my-zsh/custom/plugins/{{ item.name }}"
+    accept_hostkey: yes
+    update: yes
+  with_items: "{{ zsh_ohmy_custom_plugins }}"
+  become_user: "{{ ansible_user }}"
+
+- name: Clone oh-my-zsh custom themes
+  git:
+    repo: "{{ item.repo }}"
+    dest: "/home/{{ ansible_user }}/.oh-my-zsh/custom/themes/{{ item.name }}"
+    accept_hostkey: yes
+    update: yes
+  with_items: "{{ zsh_ohmy_custom_themes }}"
+  become_user: "{{ ansible_user }}"
+
+- name: Create zsh config file
+  template:
+    src: zsh.config.j2
+    dest: "/home/{{ ansible_user }}/.zshrc"
+    mode: 0640
+  become_user: "{{ ansible_user }}"
